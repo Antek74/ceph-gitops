@@ -1,0 +1,69 @@
+replicaCount: 1
+
+image:
+  repository: ghcr.io/org/ceph-gitops-server
+  tag: "0.9.14"
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 8080
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: ceph-gitops.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+persistence:
+  enabled: true
+  storageClass: ""
+  size: 5Gi
+  accessModes:
+    - ReadWriteOnce
+
+# Server configuration (rendered into ConfigMap)
+config:
+  server:
+    host: "0.0.0.0"
+    port: 8080
+  clusters: []
+  git:
+    repo_path: /data/ceph-gitops-repo
+    remote_url: ""
+    author_name: ceph-gitops
+    author_email: ceph-gitops@example.com
+  pr:
+    backend: github
+    schedule: "0 23 * * *"
+  dedup:
+    window_seconds: 5
+  state_dump:
+    enabled: false
+  notifications:
+    webhooks: []
+
+# Secrets (referenced by name, not stored in values)
+secrets:
+  authToken: ""
+  gitSshKey: ""
+  githubToken: ""
+  # Create a secret named ceph-gitops-secrets with these keys:
+  # kubectl create secret generic ceph-gitops-secrets \
+  #   --from-literal=auth-token=<token> \
+  #   --from-file=git-ssh-key=<path> \
+  #   --from-literal=github-token=<token>
+  existingSecret: ""

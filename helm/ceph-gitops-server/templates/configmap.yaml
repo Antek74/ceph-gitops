@@ -1,0 +1,42 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "ceph-gitops-server.fullname" . }}-config
+  labels:
+    app.kubernetes.io/name: {{ include "ceph-gitops-server.name" . }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+data:
+  server-config.yml: |
+    server:
+      host: {{ .Values.config.server.host | quote }}
+      port: {{ .Values.config.server.port }}
+      auth_token: ${CEPH_GITOPS_TOKEN}
+    clusters:
+    {{- range .Values.config.clusters }}
+      - name: {{ .name | quote }}
+        fsid: {{ .fsid | quote }}
+    {{- end }}
+    git:
+      repo_path: {{ .Values.config.git.repo_path | quote }}
+      remote_url: {{ .Values.config.git.remote_url | quote }}
+      ssh_key_path: {{ .Values.config.git.ssh_key_path | default "/data/ceph-gitops-repo/.ceph-gitops/ssh/ceph-gitops" | quote }}
+      author_name: {{ .Values.config.git.author_name | quote }}
+      author_email: {{ .Values.config.git.author_email | quote }}
+    pr:
+      backend: {{ .Values.config.pr.backend | quote }}
+      schedule: {{ .Values.config.pr.schedule | quote }}
+      github:
+        token: ${GITHUB_TOKEN}
+        repo: {{ .Values.config.git.remote_url | quote }}
+        base_branch: main
+    dedup:
+      window_seconds: {{ .Values.config.dedup.window_seconds }}
+    state_dump:
+      enabled: {{ .Values.config.state_dump.enabled }}
+    notifications:
+      webhooks:
+      {{- range .Values.config.notifications.webhooks }}
+        - name: {{ .name | quote }}
+          url: {{ .url | quote }}
+          events: {{ .events | toJson }}
+      {{- end }}

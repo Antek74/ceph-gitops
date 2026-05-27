@@ -1,0 +1,81 @@
+# ceph-gitops server configuration
+# Copy this file to /etc/ceph-gitops/server-config.yml and customize
+#
+# One repo per Ceph cluster. Recommended naming: <org>/<env>-<region>-<cluster>
+# See README.md "Git Repository Setup" for how to create the remote repo.
+
+# API server
+server:
+  host: 0.0.0.0
+  port: 8080
+  # Optional global fallback token — accepted for ALL clusters.
+  # If set, any agent presenting this token can push events for any cluster.
+  # Prefer per-cluster auth_token below for least-privilege.
+  # auth_token: ${CEPH_GITOPS_TOKEN}
+
+# Clusters (supports multiple)
+# Each cluster can have its own auth_token. An agent must present the
+# per-cluster token (or the global token, if set) to push events.
+clusters:
+  - name: prod-ceph-01
+    fsid: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+    auth_token: ${CEPH_GITOPS_TOKEN_PROD01}
+
+# Git repository
+# The remote repo must be created externally before starting the server.
+# Two auth mechanisms: SSH key for git push, API token for PR creation.
+git:
+  repo_path: /data/ceph-gitops-repo
+  remote_url: git@github.com:acme-infra/ceph-prod-us-east-1.git
+  # SSH deploy key — auto-generated on first start if not found.
+  # The public key is logged on startup so you can add it to your
+  # git remote's deploy keys (with write access).
+  # Stored under .ceph-gitops/ssh/ (gitignored) so it persists across
+  # container restarts AND survives branch switches, while staying
+  # outside .git/ where git's own init/clone machinery would trample it.
+  ssh_key_path: /data/ceph-gitops-repo/.ceph-gitops/ssh/ceph-gitops
+  # Author for commits
+  author_name: ceph-gitops
+  author_email: ceph-gitops@example.com
+
+# PR creation
+pr:
+  backend: github  # github | gitlab | gitea
+  # Crontab syntax: minute hour day month weekday
+  # Examples: "0 23 * * *" (daily 23:00), "0 */6 * * *" (every 6 hours)
+  schedule: "0 23 * * *"
+  # GitHub-specific
+  github:
+    token: ${GITHUB_TOKEN}
+    repo: acme-infra/ceph-prod-us-east-1  # owner/repo
+    base_branch: main
+  # GitLab-specific (supports self-hosted instances)
+  # gitlab:
+  #   token: ${GITLAB_TOKEN}
+  #   url: https://gitlab.com              # or https://gitlab.example.com
+  #   project_id: 12345                    # numeric project ID
+  # Gitea-specific
+  # gitea:
+  #   url: https://gitea.example.com
+  #   token: ${GITEA_TOKEN}
+  #   repo: acme-infra/ceph-prod-us-east-1  # owner/repo
+
+# Event deduplication
+dedup:
+  window_seconds: 5
+
+# State dump processing (agent-driven)
+# The agent runs ceph commands locally and POSTs state data to the server.
+# The server writes the data to state files and commits only if changed.
+state_dump:
+  enabled: true
+
+# Webhook notifications
+notifications:
+  webhooks:
+    - name: slack-ops
+      url: https://hooks.slack.com/services/xxx/yyy/zzz
+      events: [change, daily_summary, error]
+    # - name: pagerduty-critical
+    #   url: https://events.pagerduty.com/integration/xxx
+    #   events: [error]

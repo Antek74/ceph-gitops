@@ -1,0 +1,27 @@
+server:
+  host: "0.0.0.0"
+  port: 8080
+  auth_token: "ci-test-token"
+
+clusters:
+  - name: "ci-test-cluster"
+    fsid: "00000000-0000-0000-0000-000000000001"
+
+git:
+  repo_path: "/data/ceph-gitops-repo"
+  remote_url: ""
+  author_name: "ci-bot"
+  author_email: "ci@ceph-gitops.test"
+
+pr:
+  backend: "github"
+  schedule: "0 0 1 1 *"
+  github:
+    token: "dummy-not-used"
+    repo: "dummy/not-used"
+
+dedup:
+  window_seconds: 5
+
+state_dump:
+  enabled: false

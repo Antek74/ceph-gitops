@@ -1,0 +1,70 @@
+# ceph-gitops agent configuration
+# Copy this file to /etc/ceph-gitops/agent-config.yml and customize
+
+# Ceph cluster identification
+cluster_name: prod-ceph-01
+cluster_fsid: auto  # auto-detect from `ceph fsid`, or specify manually
+
+# How to detect changes
+watcher:
+  type: auto  # auto-detects: mon_log_file > container_log > mon_log_journal > audit_channel
+  # Explicit alternatives:
+  # type: mon_log_file
+  # path: /var/log/ceph/ceph-mon.hostname.log
+  # type: container_log            # Docker/Podman container logs (cephadm)
+  # container: ceph-<fsid>-mon-<hostname>  # Mon container name
+  # runtime: auto                  # auto, docker, or podman
+  # type: mon_log_journal
+  # unit: ceph-mon@*
+  # type: audit_channel
+  # type: log_file
+  # path: /var/log/ceph/ceph-audit.log
+  # type: journal
+  # unit: ceph-mon@hostname
+  #
+  #
+  # Ceph auth entity for the agent. When set, --name is injected into every
+  # ceph CLI call. Create with:
+  #   ceph auth get-or-create client.gitops-agent mon 'allow r' mgr 'allow r' \
+  #     -o /etc/ceph/ceph.client.gitops-agent.keyring
+  #   chmod 644 /etc/ceph/ceph.client.gitops-agent.keyring
+  # Leave empty to use the default admin keyring.
+  ceph_user: "client.gitops-agent"
+  #
+  # Prefix prepended to all CLI invocations (ceph, tail, journalctl, etc.).
+  # Only needed for legacy nsenter deployments. Standard deployments with
+  # host-mounted /usr/bin/ceph + /etc/ceph leave this empty.
+  # Examples:
+  #   Standard (recommended):          ""  (empty, no prefix)
+  #   Legacy nsenter (requires root):  "nsenter -t 1 -m -- sudo "
+  ceph_cmd_prefix: ""
+
+# Central server connection
+server:
+  url: https://ceph-gitops-server.example.com
+  token: ${CEPH_GITOPS_TOKEN}  # env var reference
+  retry_max: 10
+  retry_backoff_seconds: 30
+
+# Local event queue (for when server is unreachable)
+queue:
+  path: /var/lib/ceph-gitops/event-queue
+  max_size_mb: 100
+
+# Periodic full state dump (safety net for missed audit events)
+# Runs ceph commands locally and sends JSON output to the server.
+state_dump:
+  enabled: true
+  # Crontab syntax: minute hour day month weekday
+  # Examples: "0 */4 * * *" (every 4 hours), "0 6,18 * * *" (6am and 6pm)
+  schedule: "0 */4 * * *"
+
+# Ceph default values dump (runs once on agent startup)
+# Captures built-in defaults for overridden config keys.
+# Defaults only change on Ceph package upgrades.
+defaults_dump:
+  enabled: true
+
+# Health check
+health:
+  port: 8081

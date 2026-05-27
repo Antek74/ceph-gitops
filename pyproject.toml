@@ -1,0 +1,15 @@
+[project]
+name = "ceph-gitops"
+version = "0.9.14"
+description = "GitOps framework for tracking Ceph cluster configuration changes"
+requires-python = ">=3.11"
+license = "MIT"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["agent/tests", "server/tests"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+

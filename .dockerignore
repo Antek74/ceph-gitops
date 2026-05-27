@@ -1,0 +1,6 @@
+repo/
+.git/
+docs/
+helm/
+cephadm/
+*.md

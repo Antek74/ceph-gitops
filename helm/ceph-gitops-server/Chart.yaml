@@ -1,0 +1,6 @@
+apiVersion: v2
+name: ceph-gitops-server
+description: Central API server for ceph-gitops - tracks Ceph config changes in git
+type: application
+version: 0.9.14
+appVersion: "0.9.14"

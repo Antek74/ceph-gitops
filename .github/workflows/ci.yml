@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [master]
+
+jobs:
+  lint:
+    name: Ruff Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install ruff
+      - run: ruff check agent/ server/
+
+  test-agent:
+    name: Agent Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build agent image
+        run: docker build -t ceph-gitops-agent-test -f agent/Dockerfile .
+      - name: Run agent tests
+        run: |
+          docker run --rm --entrypoint sh ceph-gitops-agent-test \
+            -c "pip install --no-cache-dir '/app/agent/[test]' && python -m pytest /app/agent/tests/ -v"
+
+  test-server:
+    name: Server Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build server image
+        run: docker build -t ceph-gitops-server-test -f server/Dockerfile .
+      - name: Run server tests
+        run: |
+          docker run --rm --entrypoint sh ceph-gitops-server-test \
+            -c "pip install --no-cache-dir '/app/server/[test]' && python -m pytest /app/server/tests/ -v"
+
+  helm-lint:
+    name: Helm Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - run: helm lint helm/ceph-gitops-server/
+
+  smoke-test:
+    name: API Smoke Test
+    runs-on: ubuntu-latest
+    needs: [test-agent, test-server]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build server image
+        run: docker build -t ceph-gitops-server-test -f server/Dockerfile .
+      - name: Run smoke test
+        run: |
+          chmod +x .github/workflows/ci-smoke-test.sh
+          .github/workflows/ci-smoke-test.sh
